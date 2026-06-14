@@ -32,6 +32,34 @@ def test_nav(tmp_path_factory, golden):
     assert output == golden.out.get("output")
 
 
+def test_fragment_href_not_treated_as_page_path(tmp_path_factory):
+    from mkdocs_literate_nav.parser import NavParser
+
+    src_dir, dest_dir = map(tmp_path_factory.mktemp, ["src", "dest"])
+    (src_dir / "guide.md").write_text("# Guide", encoding="utf-8")
+
+    files = Files([
+        File("guide.md", src_dir, dest_dir, use_directory_urls=False),
+    ])
+    globber = plugin.MkDocsGlobber(files)
+
+    nav_parser = NavParser(
+        get_nav_for_dir=lambda path: None,
+        globber=globber,
+    )
+
+    # Pure fragment link: should be returned as-is, not added to seen_items.
+    result = nav_parser._resolve_string_item(".", "#intro")
+    assert result == "#intro"
+    assert not any("#intro" in item for item in nav_parser.seen_items)
+
+    # Page path with fragment: path part resolved, fragment preserved.
+    result = nav_parser._resolve_string_item(".", "guide.md#setup")
+    assert result == "guide.md#setup"
+    assert "guide.md" in nav_parser.seen_items
+    assert "guide.md#setup" not in nav_parser.seen_items
+
+
 # https://github.com/oprypin/mkdocs-gen-files/blob/71a4825d5c/mkdocs_gen_files/editor.py#L16
 def file_sort_key(f: File):
     parts = pathlib.PurePath(f.src_path).parts

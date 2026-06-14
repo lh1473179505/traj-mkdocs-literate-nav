@@ -156,6 +156,19 @@ class NavParser:
         if parsed.scheme or parsed.netloc:
             return link
 
+        # Fragment-only link (e.g. #intro) — return as-is, not a page path.
+        if link.startswith("#"):
+            return link
+
+        # Link with fragment (e.g. page.md#section) — resolve only the path part.
+        if "#" in link:
+            path_part, fragment = link.split("#", 1)
+            abs_path = posixpath.normpath(posixpath.join(root, path_part))
+            self.seen_items.add(abs_path)
+            if path_part.endswith("/") and self.globber.isdir(abs_path):
+                return DirectoryWildcard(root, path_part)
+            return abs_path + "#" + fragment
+
         abs_link = posixpath.normpath(posixpath.join(root, link))
         self.seen_items.add(abs_link)
         if link.endswith("/") and self.globber.isdir(abs_link):
