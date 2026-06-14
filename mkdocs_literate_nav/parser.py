@@ -120,6 +120,11 @@ class NavParser:
             try:
                 child = next(children)
                 if not out_title and child.tag == "a":
+                    if child.get("href") is None:
+                        raise LiterateNavParseError(
+                            "Anchor tag (<a>) is missing the required 'href' attribute.",
+                            item,
+                        )
                     if link := child.get("href"):
                         out_item = self._resolve_string_item(root, link)
                         out_title = _unescape("".join(child.itertext()))

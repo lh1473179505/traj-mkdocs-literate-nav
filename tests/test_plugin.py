@@ -1,9 +1,11 @@
 import pathlib
+import xml.etree.ElementTree as etree
 
 import pytest
 from mkdocs.structure.files import File, Files
 
 from mkdocs_literate_nav import exceptions, plugin
+from mkdocs_literate_nav.parser import LiterateNavParseError, NavParser
 
 
 @pytest.mark.golden_test("nav/**/*.yml")
@@ -38,3 +40,28 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_anchor_missing_href_error():
+    """An <a> without an href attribute inside <li> must raise a clear error."""
+    ul = etree.Element("ul")
+    li = etree.SubElement(ul, "li")
+    a = etree.SubElement(li, "a")
+    a.text = "Orphan"
+
+    def dummy_get_nav(path):
+        return None
+
+    class DummyGlobber:
+        def isdir(self, p):
+            return False
+
+        def glob(self, p):
+            return []
+
+        def find_index(self, p):
+            return None
+
+    parser = NavParser(dummy_get_nav, DummyGlobber())
+    with pytest.raises(LiterateNavParseError, match="(?i)missing.*href"):
+        parser._list_element_to_nav(ul, ".")
