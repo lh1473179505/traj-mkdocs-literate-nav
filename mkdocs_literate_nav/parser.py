@@ -220,7 +220,10 @@ class NavParser:
                     resolved.append({None: item})
                 self.seen_items.add(item)
             if not any_matches and entry.fallback:
-                resolved.append(entry.fallback)
+                if isinstance(entry.fallback, str):
+                    resolved.append(self._resolve_string_item(roots[0], entry.fallback))
+                else:
+                    resolved.append(entry.fallback)
         return resolved
 
     def resolve_yaml_nav(self, nav) -> Nav:
