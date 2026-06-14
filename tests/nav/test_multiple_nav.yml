@@ -5,5 +5,7 @@ files:
 
     <!--nav-->
     * [Bar](bar.md)
+logs:
+- WARNING:Multiple <!--nav--> markers found (2); only the last one will take effect.
 output:
 - Bar: bar.md

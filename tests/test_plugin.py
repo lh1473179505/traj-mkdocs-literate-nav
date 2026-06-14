@@ -1,9 +1,12 @@
+import logging
 import pathlib
+import xml.etree.ElementTree as etree
 
 import pytest
 from mkdocs.structure.files import File, Files
 
 from mkdocs_literate_nav import exceptions, plugin
+from mkdocs_literate_nav.parser import _extract_nav_from_content
 
 
 @pytest.mark.golden_test("nav/**/*.yml")
@@ -38,3 +41,29 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_double_nav_marker_emits_warning(caplog):
+    markdown_content = """\
+# Title
+
+<!--nav-->
+
+* [First](first.md)
+
+<!--nav-->
+
+* [Second](second.md)
+"""
+    with caplog.at_level(logging.WARNING, logger="mkdocs.plugins.mkdocs_literate_nav.parser"):
+        nav = _extract_nav_from_content({}, markdown_content)
+
+    assert any(
+        "Multiple <!--nav--> markers found" in msg for msg in caplog.messages
+    ), f"Expected warning about multiple markers, got: {caplog.messages}"
+
+    # The nav should come from the last <!--nav--> marker's list.
+    assert nav is not None
+    assert nav.tag in ("ul", "ol")
+    links = [a.get("href") for a in nav.iter("a")]
+    assert links == ["second.md"], f"Expected nav from last marker, got links: {links}"

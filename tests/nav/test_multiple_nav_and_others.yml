@@ -13,5 +13,7 @@ files:
     hi
 
     * [D](D.md)
+logs:
+- WARNING:Multiple <!--nav--> markers found (2); only the last one will take effect.
 output:
 - C: C.md
