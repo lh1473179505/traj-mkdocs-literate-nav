@@ -1,3 +1,4 @@
+import logging
 import pathlib
 
 import pytest
@@ -30,6 +31,49 @@ def test_nav(tmp_path_factory, golden):
                 implicit_index=golden.get("implicit_index"),
             )
     assert output == golden.out.get("output")
+
+
+def test_double_nav_marker_emits_warning(tmp_path_factory, caplog):
+    src_dir, dest_dir = map(tmp_path_factory.mktemp, ["src", "dest"])
+
+    summary_content = (
+        "<!--nav-->\n"
+        "\n"
+        "* Section A\n"
+        "    * [Item A1](a1.md)\n"
+        "\n"
+        "<!--nav-->\n"
+        "\n"
+        "* Section B\n"
+        "    * [Item B1](b1.md)\n"
+    )
+    (src_dir / "SUMMARY.md").write_text(summary_content, encoding="utf-8")
+    (src_dir / "a1.md").write_text("a1", encoding="utf-8")
+    (src_dir / "b1.md").write_text("b1", encoding="utf-8")
+
+    files = Files([
+        File("SUMMARY.md", src_dir, dest_dir, use_directory_urls=False),
+        File("a1.md", src_dir, dest_dir, use_directory_urls=False),
+        File("b1.md", src_dir, dest_dir, use_directory_urls=False),
+    ])
+
+    with caplog.at_level(logging.WARNING, logger="mkdocs.plugins.mkdocs_literate_nav"):
+        result = plugin.resolve_directories_in_nav(
+            None,
+            files,
+            nav_file_name="SUMMARY.md",
+            implicit_index=False,
+        )
+
+    # Warning should be emitted for multiple <!--nav--> markers
+    assert any("Multiple <!--nav--> markers" in msg for msg in caplog.messages), (
+        f"Expected warning about multiple <!--nav--> markers, got: {caplog.messages}"
+    )
+
+    # Nav should come from the list after the LAST <!--nav--> marker (Section B)
+    assert result is not None
+    assert len(result) == 1
+    assert "Section B" in result[0]
 
 
 # https://github.com/oprypin/mkdocs-gen-files/blob/71a4825d5c/mkdocs_gen_files/editor.py#L16

@@ -15,3 +15,5 @@ files:
     * [D](D.md)
 output:
 - C: C.md
+logs:
+- 'WARNING:Multiple <!--nav--> markers found (2 occurrences); only the last one will be used'

@@ -7,3 +7,5 @@ files:
     * [Bar](bar.md)
 output:
 - Bar: bar.md
+logs:
+- 'WARNING:Multiple <!--nav--> markers found (2 occurrences); only the last one will be used'

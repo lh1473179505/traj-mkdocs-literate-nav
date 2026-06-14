@@ -260,6 +260,12 @@ class _Preprocessor(markdown.preprocessors.Preprocessor):
     nav_placeholder: str | None = None
 
     def run(self, lines: list[str]) -> list[str]:
+        nav_count = sum(1 for line in lines if line.strip() == "<!--nav-->")
+        if nav_count > 1:
+            log.warning(
+                f"Multiple <!--nav--> markers found ({nav_count} occurrences); "
+                f"only the last one will be used"
+            )
         for i, line in enumerate(lines):
             if line.strip() == "<!--nav-->":
                 self.nav_placeholder = self.md.htmlStash.store("")
