@@ -32,6 +32,30 @@ def test_nav(tmp_path_factory, golden):
     assert output == golden.out.get("output")
 
 
+def test_yaml_nav_wildcard_uses_repo_root(tmp_path_factory):
+    """YAML wildcards like 'guides/*.md' must resolve relative to repo root '.',
+    not empty string '', ensuring consistent expansion in hybrid mode."""
+    src_dir, dest_dir = map(tmp_path_factory.mktemp, ["src", "dest"])
+
+    guides_dir = src_dir / "guides"
+    guides_dir.mkdir()
+    (guides_dir / "a.md").write_text("", encoding="utf-8")
+    (guides_dir / "b.md").write_text("", encoding="utf-8")
+
+    files = Files([
+        File("guides/a.md", src_dir, dest_dir, use_directory_urls=False),
+        File("guides/b.md", src_dir, dest_dir, use_directory_urls=False),
+    ])
+
+    nav_data = ["guides/*.md"]
+    result = plugin.resolve_directories_in_nav(
+        nav_data, files, nav_file_name="SUMMARY.md", implicit_index=False,
+    )
+
+    # The wildcard should expand to both pages.
+    assert result == [{None: "guides/a.md"}, {None: "guides/b.md"}]
+
+
 # https://github.com/oprypin/mkdocs-gen-files/blob/71a4825d5c/mkdocs_gen_files/editor.py#L16
 def file_sort_key(f: File):
     parts = pathlib.PurePath(f.src_path).parts
