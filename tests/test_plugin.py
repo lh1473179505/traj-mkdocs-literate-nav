@@ -32,6 +32,26 @@ def test_nav(tmp_path_factory, golden):
     assert output == golden.out.get("output")
 
 
+def test_anchor_missing_href_error():
+    import xml.etree.ElementTree as etree
+    from unittest.mock import MagicMock
+
+    from mkdocs_literate_nav.parser import LiterateNavParseError, NavParser
+
+    ul = etree.Element("ul")
+    li = etree.SubElement(ul, "li")
+    a = etree.SubElement(li, "a")
+    a.text = "Orphan"
+
+    nav_parser = NavParser(
+        get_nav_for_dir=lambda path: None,
+        globber=MagicMock(),
+    )
+
+    with pytest.raises(LiterateNavParseError, match=r"(?i)missing.*href"):
+        nav_parser._list_element_to_nav(ul, ".")
+
+
 # https://github.com/oprypin/mkdocs-gen-files/blob/71a4825d5c/mkdocs_gen_files/editor.py#L16
 def file_sort_key(f: File):
     parts = pathlib.PurePath(f.src_path).parts
