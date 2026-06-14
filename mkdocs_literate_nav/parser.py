@@ -158,8 +158,14 @@ class NavParser:
 
         abs_link = posixpath.normpath(posixpath.join(root, link))
         self.seen_items.add(abs_link)
-        if link.endswith("/") and self.globber.isdir(abs_link):
-            return DirectoryWildcard(root, link)
+        if link.endswith("/"):
+            if self.globber.isdir(abs_link):
+                return DirectoryWildcard(root, link)
+            raise LiterateNavParseError(
+                f"Link {link!r} (resolved to {abs_link!r}) points to a directory "
+                f"that does not exist. Check the link or create the directory.",
+                None,
+            )
         return abs_link
 
     def _resolve_wildcards(self, nav: NavWithWildcards, roots: RootStack = (".",)) -> Nav:
@@ -323,5 +329,8 @@ def _to_short_string(el: etree.Element) -> str:
 
 
 class LiterateNavParseError(exceptions.LiterateNavError):
-    def __init__(self, message, el):
-        super().__init__(message + "\nThe problematic item:\n\n" + _to_short_string(el))
+    def __init__(self, message, el=None):
+        if el is not None:
+            super().__init__(message + "\nThe problematic item:\n\n" + _to_short_string(el))
+        else:
+            super().__init__(message)
