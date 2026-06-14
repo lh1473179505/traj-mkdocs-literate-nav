@@ -156,9 +156,17 @@ class NavParser:
         if parsed.scheme or parsed.netloc:
             return link
 
-        abs_link = posixpath.normpath(posixpath.join(root, link))
-        self.seen_items.add(abs_link)
-        if link.endswith("/") and self.globber.isdir(abs_link):
+        # Pure fragment (#anchor) — not a document path, return as-is.
+        if link.startswith("#"):
+            return link
+
+        # Split off fragment so only the path part goes through join/normpath.
+        path_part, _, fragment = link.partition("#")
+        abs_path = posixpath.normpath(posixpath.join(root, path_part))
+        self.seen_items.add(abs_path)
+        abs_link = abs_path + "#" + fragment if fragment else abs_path
+
+        if link.endswith("/") and self.globber.isdir(abs_path):
             return DirectoryWildcard(root, link)
         return abs_link
 
@@ -177,7 +185,9 @@ class NavParser:
                 if isinstance(val, str):
                     entry = val
             if isinstance(entry, str):
-                self.seen_items.add(entry)
+                if not entry.startswith("#"):
+                    path_part = entry.partition("#")[0]
+                    self.seen_items.add(path_part)
 
         resolved: Nav = []
         for entry in nav:

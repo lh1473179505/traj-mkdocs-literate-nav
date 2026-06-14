@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from mkdocs.structure.files import File, Files
 
-from mkdocs_literate_nav import exceptions, plugin
+from mkdocs_literate_nav import exceptions, parser, plugin
 
 
 @pytest.mark.golden_test("nav/**/*.yml")
@@ -38,3 +38,39 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_fragment_href_not_treated_as_page_path(tmp_path):
+    src_dir = tmp_path / "src"
+    dest_dir = tmp_path / "dest"
+    src_dir.mkdir()
+    dest_dir.mkdir()
+
+    for fn in ("index.md", "guide.md"):
+        (src_dir / fn).write_text("")
+
+    files = Files([
+        File(fn, str(src_dir), str(dest_dir), use_directory_urls=False)
+        for fn in ("index.md", "guide.md")
+    ])
+
+    globber = plugin.MkDocsGlobber(files)
+    nav_parser = parser.NavParser(lambda _: None, globber)
+
+    result = nav_parser.resolve_yaml_nav([
+        {"Intro": "#intro"},
+        {"Setup": "guide.md#setup"},
+        {"Home": "index.md"},
+    ])
+
+    # Fragment-only href preserved as-is
+    assert result[0] == {"Intro": "#intro"}
+    # Page+fragment href: path resolved, fragment preserved
+    assert result[1] == {"Setup": "guide.md#setup"}
+    # Normal path still works
+    assert result[2] == {"Home": "index.md"}
+
+    # Pure fragment must NOT appear in seen_items
+    assert "#intro" not in nav_parser.seen_items
+    # Path part of page+fragment IS tracked (without fragment)
+    assert "guide.md" in nav_parser.seen_items
