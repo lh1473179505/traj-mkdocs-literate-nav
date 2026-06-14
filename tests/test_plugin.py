@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from mkdocs.structure.files import File, Files
 
-from mkdocs_literate_nav import exceptions, plugin
+from mkdocs_literate_nav import exceptions, parser, plugin
 
 
 @pytest.mark.golden_test("nav/**/*.yml")
@@ -38,3 +38,22 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_wildcard_fallback_resolves_relative_path():
+    files = Files([])
+    globber = plugin.MkDocsGlobber(files)
+    nav_parser = parser.NavParser(
+        lambda path: None,
+        globber,
+        implicit_index=False,
+    )
+
+    # Wildcard whose glob matches nothing; fallback is a relative path.
+    wc = parser.Wildcard("subdir", "nonexistent_*.md")
+    wc.fallback = "sub/default.md"
+
+    result = nav_parser._resolve_wildcards([wc], roots=("subdir",))
+
+    # fallback must be resolved relative to roots[0], yielding "subdir/sub/default.md".
+    assert result == ["subdir/sub/default.md"]
