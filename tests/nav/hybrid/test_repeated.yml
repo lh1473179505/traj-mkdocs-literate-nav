@@ -1,13 +1,13 @@
 nav:
 - Foo: foo/
-- Bar: bar/  # Doesn't exist, OK
+- Bar: bar/
 - Foo: foo/
 files:
   foo/SUMMARY.md: |
     * [Hi](ho.md)
-output:
-- Foo:
-  - Hi: foo/ho.md
-- Bar: bar
-- Foo:
-  - Hi: foo/ho.md
+exception:
+  LiterateNavParseError: |-
+    The link 'bar/' ends with '/' indicating a directory, but the directory 'bar' does not exist. Check the link or create the directory.
+    The problematic item:
+
+    <a href="bar/">bar/</a>

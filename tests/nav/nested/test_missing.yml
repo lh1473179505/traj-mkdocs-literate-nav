@@ -3,5 +3,9 @@ files:
     * [Foo](foo/)
   bar/SUMMARY.md: |
     * [Section 2](/)
-output:
-- Foo: foo
+exception:
+  LiterateNavParseError: |-
+    The link 'foo/' ends with '/' indicating a directory, but the directory 'foo' does not exist. Check the link or create the directory.
+    The problematic item:
+
+    <a href="foo/">foo/</a>

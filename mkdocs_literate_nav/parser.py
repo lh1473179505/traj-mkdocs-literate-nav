@@ -158,8 +158,17 @@ class NavParser:
 
         abs_link = posixpath.normpath(posixpath.join(root, link))
         self.seen_items.add(abs_link)
-        if link.endswith("/") and self.globber.isdir(abs_link):
-            return DirectoryWildcard(root, link)
+        if link.endswith("/"):
+            if self.globber.isdir(abs_link):
+                return DirectoryWildcard(root, link)
+            el = etree.Element("a", href=link)
+            el.text = link
+            raise LiterateNavParseError(
+                f"The link {link!r} ends with '/' indicating a directory, "
+                f"but the directory {abs_link!r} does not exist. "
+                f"Check the link or create the directory.",
+                el,
+            )
         return abs_link
 
     def _resolve_wildcards(self, nav: NavWithWildcards, roots: RootStack = (".",)) -> Nav:

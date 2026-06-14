@@ -3,7 +3,7 @@ import pathlib
 import pytest
 from mkdocs.structure.files import File, Files
 
-from mkdocs_literate_nav import exceptions, plugin
+from mkdocs_literate_nav import exceptions, parser, plugin
 
 
 @pytest.mark.golden_test("nav/**/*.yml")
@@ -38,3 +38,22 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_missing_directory_trailing_slash_raises(tmp_path_factory):
+    src_dir, dest_dir = map(tmp_path_factory.mktemp, ["src", "dest"])
+
+    summary = src_dir / "SUMMARY.md"
+    summary.write_text("* [Missing](not-a-dir/)\n", encoding="utf-8")
+
+    files = Files([
+        File("SUMMARY.md", src_dir, dest_dir, use_directory_urls=False),
+    ])
+
+    with pytest.raises(parser.LiterateNavParseError, match=r"not-a-dir"):
+        plugin.resolve_directories_in_nav(
+            None,
+            files,
+            nav_file_name="SUMMARY.md",
+            implicit_index=False,
+        )
