@@ -38,3 +38,26 @@ def file_sort_key(f: File):
     return tuple(
         chr(f.name != "index" if i == len(parts) - 1 else 2) + p for i, p in enumerate(parts)
     )
+
+
+def test_yaml_nav_wildcard_uses_repo_root(tmp_path_factory):
+    """YAML nav wildcards like 'guides/*.md' should resolve using repo root '.'."""
+    src_dir, dest_dir = map(tmp_path_factory.mktemp, ["src", "dest"])
+
+    (src_dir / "guides").mkdir()
+    (src_dir / "guides" / "a.md").write_text("# A", encoding="utf-8")
+    (src_dir / "guides" / "b.md").write_text("# B", encoding="utf-8")
+
+    files = Files([
+        File("guides/a.md", src_dir, dest_dir, use_directory_urls=False),
+        File("guides/b.md", src_dir, dest_dir, use_directory_urls=False),
+    ])
+
+    result = plugin.resolve_directories_in_nav(
+        ["guides/*.md"],
+        files,
+        nav_file_name="SUMMARY.md",
+        implicit_index=False,
+    )
+
+    assert result == [{None: "guides/a.md"}, {None: "guides/b.md"}]

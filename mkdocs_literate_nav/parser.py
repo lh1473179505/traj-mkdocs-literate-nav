@@ -230,7 +230,7 @@ class NavParser:
 
     def _resolve_yaml_nav(self, item) -> NavWithWildcardsItem:
         if isinstance(item, str) and "*" in item:
-            return Wildcard("", item)
+            return Wildcard(".", item)
         if isinstance(item, dict):
             assert len(item) == 1
             [(key, val)] = item.items()
@@ -238,8 +238,8 @@ class NavParser:
                 return {key: [self._resolve_yaml_nav(x) for x in val]}
             if isinstance(val, str):
                 if "*" in val:
-                    return {key: Wildcard("", val)}
-                return {key: self._resolve_string_item("", val)}
+                    return {key: Wildcard(".", val)}
+                return {key: self._resolve_string_item(".", val)}
             return {key: val}
         return item
 
